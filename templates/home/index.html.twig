@@ -9,13 +9,19 @@
             <span class="badge bg-warning text-dark mb-2">Salle EMC Souss Massa &middot; 400 places</span>
             <h1 class="display-6 fw-bold">Programmation &amp; Billetterie</h1>
             <p class="lead text-light opacity-75 mb-0">
-                Concerts, théâtre et conférences. Sélectionnez votre représentation et réservez vos places en ligne ou au guichet.
+                Concerts, théâtre et conférences. Choisissez vos places sur le plan interactif et téléchargez vos billets QR code.
             </p>
         </div>
         <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
-            <a href="{{ path('app_admin_index') }}" class="btn btn-outline-light">
-                <i class="bi bi-gear me-1"></i>Accès Back-office
-            </a>
+            {% if not app.user %}
+                <a href="{{ path('app_login') }}" class="btn btn-warning text-dark fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Se connecter
+                </a>
+            {% elseif is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_admin_index') }}" class="btn btn-outline-warning">
+                    <i class="bi bi-speedometer2 me-1"></i>Tableau de bord
+                </a>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -43,7 +49,7 @@
                     </p>
                     <p class="card-text small flex-grow-1">{{ rep.evenement.description }}</p>
 
-                    <div class="border-top pt-3 mt-2 d-flex justify-content-between align-items-center">
+                    <div class="border-top pt-3 mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div class="small text-muted">
                             {% set minPrix = null %}
                             {% for tr in rep.tarifRepresentations %}
@@ -55,9 +61,20 @@
                                 À partir de <strong>{{ (minPrix / 100)|number_format(2, ',', ' ') }} MAD</strong>
                             {% endif %}
                         </div>
-                        <a href="{{ path('app_admin_representation_tarifs', {id: rep.id}) }}" class="btn btn-sm btn-outline-secondary">
-                            Voir grille tarifaire
-                        </a>
+                        <div class="d-flex gap-2">
+                            {% if rep.estOuverteALaVente %}
+                                <a href="{{ path('app_billetterie_reserver', {id: rep.id}) }}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-grid-fill me-1"></i>Choisir mes places
+                                </a>
+                                {% if is_granted('ROLE_GUICHETIER') %}
+                                    <a href="{{ path('app_guichet_vendre', {id: rep.id}) }}" class="btn btn-sm btn-outline-info">
+                                        Guichet
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small">Ventes fermées</span>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>

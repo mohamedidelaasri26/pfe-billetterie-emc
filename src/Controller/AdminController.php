@@ -9,6 +9,7 @@ use App\Entity\TarifRepresentation;
 use App\Form\EvenementType;
 use App\Form\RepresentationType;
 use App\Form\TarifType;
+use App\Repository\BilletRepository;
 use App\Repository\CommandeRepository;
 use App\Repository\EvenementRepository;
 use App\Repository\RepresentationRepository;
@@ -21,8 +22,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin', name: 'app_admin_')]
+#[IsGranted('ROLE_ADMIN')]
 class AdminController extends AbstractController
 {
     #[Route('', name: 'index', methods: ['GET'])]
@@ -31,12 +34,38 @@ class AdminController extends AbstractController
         RepresentationRepository $representationRepo,
         CommandeRepository $commandeRepo,
         SalleRepository $salleRepo,
+        BilletRepository $billetRepo,
     ): Response {
+        $representations = $representationRepo->findProchaines();
+        $statsRepresentations = [];
+        foreach ($representations as $rep) {
+            $zones = $billetRepo->getRemplissageParZone($rep);
+            $capacite = $rep->getConfigurationSalle()?->getCapaciteTotale() ?? 0;
+            $vendus = array_sum(array_column($zones, 'vendus'));
+            $reserves = array_sum(array_column($zones, 'reserves'));
+            $statsRepresentations[] = [
+                'representation' => $rep,
+                'capacite' => $capacite,
+                'vendus' => $vendus,
+                'reserves' => $reserves,
+                'taux' => $capacite > 0 ? round(($vendus / $capacite) * 100, 1) : 0.0,
+                'zones' => $zones,
+            ];
+        }
+
+        $recettesParTarif = $billetRepo->getRecettesParTarif();
+        $totalRecettesCentimes = array_sum(array_column($recettesParTarif, 'totalCentimes'));
+        $totalBilletsVendus = array_sum(array_column($recettesParTarif, 'nbBillets'));
+
         return $this->render('admin/index.html.twig', [
             'salles' => $salleRepo->findAll(),
             'nbEvenements' => $evenementRepo->count([]),
             'nbRepresentations' => $representationRepo->count([]),
             'commandes' => $commandeRepo->findBy([], ['createdAt' => 'DESC'], 10),
+            'statsRepresentations' => $statsRepresentations,
+            'recettesParTarif' => $recettesParTarif,
+            'totalRecettesCentimes' => $totalRecettesCentimes,
+            'totalBilletsVendus' => $totalBilletsVendus,
         ]);
     }
 

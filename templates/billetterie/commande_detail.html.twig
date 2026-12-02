@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ commande.reference }}{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-0">Commande {{ commande.reference }}</h1>
+        <span class="small text-muted">Créée le {{ commande.createdAt|date('d/m/Y à H:i') }} &middot; Canal : {{ commande.canal.label }}</span>
+    </div>
+    <span class="badge fs-6 bg-{{ commande.statut.value == 'PAYEE' ? 'success' : (commande.statut.value == 'EN_ATTENTE' ? 'warning text-dark' : 'secondary') }}">
+        {{ commande.statut.label }}
+    </span>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-white fw-semibold">Billets associés</div>
+    <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Événement</th>
+                    <th>Date</th>
+                    <th>Zone / Place</th>
+                    <th>Tarif</th>
+                    <th>Prix</th>
+                    <th>Statut</th>
+                    <th class="text-end">Billet QR</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for billet in commande.billets %}
+                    <tr>
+                        <td class="fw-semibold">{{ billet.representation.evenement.titre }}</td>
+                        <td>{{ billet.representation.dateHeure|date('d/m/Y H:i') }}</td>
+                        <td>{{ billet.place.zone.nom }} — <strong>{{ billet.place.code }}</strong></td>
+                        <td>{{ billet.tarif.libelle }}</td>
+                        <td>{{ billet.prixFormatte }}</td>
+                        <td><span class="badge bg-{{ billet.statut.value == 'VALIDE' ? 'success' : (billet.statut.value == 'ANNULE' ? 'danger' : 'secondary') }}">{{ billet.statut.label }}</span></td>
+                        <td class="text-end">
+                            {% if billet.statut.value in ['VALIDE', 'UTILISE'] %}
+                                <a href="{{ path('app_billet_voir', {codeQr: billet.codeQr}) }}" class="btn btn-sm btn-outline-primary">Voir QR</a>
+                                <a href="{{ path('app_billet_pdf', {codeQr: billet.codeQr}) }}" class="btn btn-sm btn-dark">PDF</a>
+                            {% else %}
+                                <span class="text-muted small">Indisponible</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            Total : <strong class="fs-5">{{ commande.montantFormatte }}</strong>
+        </div>
+        <div class="d-flex gap-2">
+            {% if commande.statut.value == 'EN_ATTENTE' %}
+                <a href="{{ path('app_commande_paiement', {reference: commande.reference}) }}" class="btn btn-sm btn-success">Finaliser le paiement</a>
+            {% endif %}
+            {% if commande.statut.value in ['EN_ATTENTE', 'PAYEE'] %}
+                <form method="post" action="{{ path('app_commande_annuler', {reference: commande.reference}) }}" onsubmit="return confirm('Confirmer l\'annulation et le remboursement de cette commande ?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('annuler_cmd_' ~ commande.reference) }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        {{ commande.statut.value == 'PAYEE' ? 'Annuler et rembourser' : 'Annuler la réservation' }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if commande.paiements|length > 0 %}
+    <div class="card">
+        <div class="card-header bg-white fw-semibold">Historique des paiements et remboursements</div>
+        <ul class="list-group list-group-flush">
+            {% for p in commande.paiements %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>
+                        <strong>{{ p.type.value }}</strong> ({{ p.mode.label }}) &middot; <code>{{ p.referenceExterne }}</code>
+                    </span>
+                    <span>
+                        <span class="badge bg-{{ p.statut.value == 'SUCCES' ? 'success' : 'danger' }} me-2">{{ p.statut.value }}</span>
+                        <strong>{{ (p.montant / 100)|number_format(2, ',', ' ') }} MAD</strong>
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% endblock %}

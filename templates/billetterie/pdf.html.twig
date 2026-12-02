@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: "DejaVu Sans", sans-serif; color: #0f172a; margin: 0; padding: 20px; }
+        .ticket { border: 2px dashed #0f172a; padding: 20px; border-radius: 8px; }
+        .header { font-size: 11px; text-transform: uppercase; color: #64748b; letter-spacing: 1px; }
+        h1 { font-size: 20px; margin: 6px 0 8px 0; }
+        .meta { font-size: 13px; color: #334155; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        td.info { width: 68%; vertical-align: top; }
+        td.qr { width: 32%; text-align: center; vertical-align: middle; }
+        .box { background: #f1f5f9; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; }
+        .label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+        .val { font-size: 14px; font-weight: bold; }
+        .code { font-size: 9px; color: #64748b; margin-top: 6px; word-break: break-all; }
+    </style>
+</head>
+<body>
+<div class="ticket">
+    <div class="header">Salle EMC Souss Massa &mdash; Billet d'entrée officiel</div>
+    <h1>{{ billet.representation.evenement.titre }}</h1>
+    <div class="meta">
+        Date : <strong>{{ billet.representation.dateHeure|date('d/m/Y à H:i') }}</strong> &middot;
+        Commande : <strong>{{ billet.commande.reference }}</strong>
+    </div>
+    <table>
+        <tr>
+            <td class="info">
+                <div class="box">
+                    <div class="label">Zone &amp; Placement</div>
+                    <div class="val">{{ billet.place.zone.nom }} &mdash; Place {{ billet.place.code }}</div>
+                </div>
+                <div class="box">
+                    <div class="label">Tarif &amp; Prix payé</div>
+                    <div class="val">{{ billet.tarif.libelle }} &mdash; {{ billet.prixFormatte }}</div>
+                </div>
+                <div class="box">
+                    <div class="label">Titulaire</div>
+                    <div class="val">{{ billet.commande.client ? billet.commande.client.nomComplet : 'Vente au guichet' }}</div>
+                </div>
+            </td>
+            <td class="qr">
+                <img src="{{ qrDataUri }}" width="140" height="140" alt="QR Code">
+                <div class="code">{{ billet.codeQr }}</div>
+            </td>
+        </tr>
+    </table>
+</div>
+</body>
+</html>

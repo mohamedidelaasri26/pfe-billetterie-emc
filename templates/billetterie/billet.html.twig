@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Billet {{ billet.place.code }}{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a href="{{ path('app_commande_detail', {reference: billet.commande.reference}) }}" class="btn btn-sm btn-outline-secondary">Retour à la commande</a>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-sm btn-outline-dark"><i class="bi bi-printer me-1"></i>Imprimer</button>
+        <a href="{{ path('app_billet_pdf', {codeQr: billet.codeQr}) }}" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Télécharger PDF</a>
+    </div>
+</div>
+
+<div class="card mx-auto" style="max-width: 720px; border: 2px dashed #0f172a;">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="text-uppercase text-muted small fw-bold">Salle EMC Souss Massa &middot; Billet officiel</div>
+                <h1 class="h3 fw-bold mt-1">{{ billet.representation.evenement.titre }}</h1>
+                <p class="mb-2">
+                    <i class="bi bi-calendar-event me-1"></i>{{ billet.representation.dateHeure|date('d/m/Y à H:i') }}
+                </p>
+                <div class="row g-2 mt-3">
+                    <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                            <div class="small text-muted">Zone</div>
+                            <div class="fw-bold">{{ billet.place.zone.nom }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                            <div class="small text-muted">Place</div>
+                            <div class="fw-bold fs-5">{{ billet.place.code }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                            <div class="small text-muted">Tarif</div>
+                            <div class="fw-bold">{{ billet.tarif.libelle }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                            <div class="small text-muted">Prix</div>
+                            <div class="fw-bold">{{ billet.prixFormatte }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-center mt-3 mt-md-0">
+                <img src="{{ qrDataUri }}" alt="QR Code billet" class="img-fluid border rounded p-2 bg-white">
+                <div class="small text-muted mt-2" style="font-size: 10px; word-break: break-all;">{{ billet.codeQr }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

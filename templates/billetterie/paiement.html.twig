@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement — {{ commande.reference }}{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h5 mb-0">Finaliser votre commande {{ commande.reference }}</h1>
+                    <span class="small text-muted">Places bloquées temporairement</span>
+                </div>
+                {% if commande.statut.value == 'EN_ATTENTE' and commande.expiresAt %}
+                    <span class="badge bg-warning text-dark fs-6" id="countdown-badge">
+                        Expire à {{ commande.expiresAt|date('H:i:s') }}
+                    </span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if commande.statut.value != 'EN_ATTENTE' %}
+                    <div class="alert alert-info">
+                        Cette commande est au statut <strong>{{ commande.statut.label }}</strong>.
+                        <a href="{{ path('app_commande_detail', {reference: commande.reference}) }}" class="alert-link">Voir le détail</a>.
+                    </div>
+                {% else %}
+                    <table class="table table-sm mb-4">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Représentation</th>
+                                <th>Zone</th>
+                                <th>Place</th>
+                                <th>Tarif</th>
+                                <th class="text-end">Prix</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for billet in commande.billets %}
+                                <tr>
+                                    <td>{{ billet.representation.evenement.titre }}</td>
+                                    <td>{{ billet.place.zone.nom }}</td>
+                                    <td class="fw-semibold">{{ billet.place.code }}</td>
+                                    <td>{{ billet.tarif.libelle }}</td>
+                                    <td class="text-end">{{ billet.prixFormatte }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="4" class="text-end">Total à payer</th>
+                                <th class="text-end h5 text-primary">{{ commande.montantFormatte }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <form method="post">
+                        <input type="hidden" name="_token" value="{{ csrf_token('paiement_' ~ commande.reference) }}">
+                        <div class="mb-3">
+                            <label for="mode" class="form-label fw-semibold">Mode de paiement</label>
+                            <select name="mode" id="mode" class="form-select">
+                                <option value="CARTE">Carte bancaire (en ligne)</option>
+                                {% if is_granted('ROLE_GUICHETIER') %}
+                                    <option value="ESPECES">Espèces (guichet)</option>
+                                {% endif %}
+                                <option value="SIMULATION">Simulation immédiate</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" name="action" value="payer" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>Confirmer et payer ({{ commande.montantFormatte }})
+                            </button>
+                            <button type="submit" name="action" value="echec" class="btn btn-outline-warning">
+                                Simuler un échec de paiement
+                            </button>
+                            <button type="submit" name="action" value="annuler" class="btn btn-outline-danger ms-auto">
+                                Annuler la réservation
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{% if commande.statut.value == 'EN_ATTENTE' and commande.expiresAt %}
+<script>
+const expiresTs = {{ commande.expiresAt.timestamp * 1000 }};
+const badge = document.getElementById('countdown-badge');
+const timer = setInterval(() => {
+    const diff = Math.max(0, Math.floor((expiresTs - Date.now()) / 1000));
+    const min = String(Math.floor(diff / 60)).padStart(2, '0');
+    const sec = String(diff % 60).padStart(2, '0');
+    badge.textContent = `Temps restant : ${min}:${sec}`;
+    if (diff <= 0) {
+        clearInterval(timer);
+        badge.className = 'badge bg-danger fs-6';
+        badge.textContent = 'Réservation expirée';
+    }
+}, 1000);
+</script>
+{% endif %}
+{% endblock %}

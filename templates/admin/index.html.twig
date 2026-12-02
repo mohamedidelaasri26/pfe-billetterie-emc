@@ -1,30 +1,119 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Back-office — Billetterie{% endblock %}
+{% block title %}Tableau de bord &amp; Back-office — Billetterie{% endblock %}
 
 {% block body %}
 {% include 'admin/_nav.html.twig' %}
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card p-3">
-            <div class="text-muted small">Salle configurée</div>
-            <div class="h4 mb-0">{{ salles|length > 0 ? salles[0].nom : 'Aucune' }}</div>
+            <div class="text-muted small">Recettes nettes</div>
+            <div class="h4 mb-0 text-success">{{ (totalRecettesCentimes / 100)|number_format(2, ',', ' ') }} MAD</div>
+            <div class="small text-muted">{{ totalBilletsVendus }} billet(s) valide(s)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="text-muted small">Salle</div>
+            <div class="h5 mb-0">{{ salles|length > 0 ? salles[0].nom : 'Aucune' }}</div>
             <div class="small text-muted">{{ salles|length > 0 ? salles[0].capaciteMax ~ ' places' : '' }}</div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card p-3">
             <div class="text-muted small">Événements</div>
             <div class="h4 mb-0">{{ nbEvenements }}</div>
-            <a href="{{ path('app_admin_evenements') }}" class="small">Gérer les événements</a>
+            <a href="{{ path('app_admin_evenements') }}" class="small">Gérer</a>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card p-3">
             <div class="text-muted small">Représentations</div>
             <div class="h4 mb-0">{{ nbRepresentations }}</div>
-            <a href="{{ path('app_admin_representations') }}" class="small">Gérer les représentations</a>
+            <a href="{{ path('app_admin_representations') }}" class="small">Gérer</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Remplissage par représentation et par zone</div>
+            <div class="card-body">
+                {% for stat in statsRepresentations %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ stat.representation.evenement.titre }}</strong>
+                            <span class="badge bg-{{ stat.representation.statut.value == 'ANNULEE' ? 'danger' : 'dark' }}">
+                                {{ stat.vendus }} / {{ stat.capacite }} ({{ stat.taux }} %)
+                            </span>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            {{ stat.representation.dateHeure|date('d/m/Y H:i') }} &middot; {{ stat.reserves }} en attente
+                        </div>
+                        <div class="progress mb-3" style="height: 10px;">
+                            <div class="progress-bar bg-success" style="width: {{ stat.taux }}%"></div>
+                        </div>
+                        <div class="row g-2">
+                            {% for z in stat.zones %}
+                                {% set tz = z.capacite > 0 ? ((z.vendus / z.capacite) * 100)|round(1) : 0 %}
+                                <div class="col-sm-6">
+                                    <div class="bg-light rounded p-2 small">
+                                        <div class="d-flex justify-content-between">
+                                            <span>{{ z.zoneNom }}</span>
+                                            <strong>{{ z.vendus }}/{{ z.capacite }}</strong>
+                                        </div>
+                                        <div class="progress mt-1" style="height: 5px;">
+                                            <div class="progress-bar" style="width: {{ tz }}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Aucune représentation programmée.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Recettes par tarif</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarif</th>
+                            <th class="text-end">Billets</th>
+                            <th class="text-end">Recettes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in recettesParTarif %}
+                            <tr>
+                                <td>
+                                    <strong>{{ row.tarifLibelle }}</strong>
+                                    <div class="small text-muted">{{ row.tarifCode }}</div>
+                                </td>
+                                <td class="text-end">{{ row.nbBillets }}</td>
+                                <td class="text-end fw-semibold">{{ (row.totalCentimes / 100)|number_format(2, ',', ' ') }} MAD</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="3" class="text-center text-muted py-4">Aucune vente encaissée.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th>Total</th>
+                            <th class="text-end">{{ totalBilletsVendus }}</th>
+                            <th class="text-end">{{ (totalRecettesCentimes / 100)|number_format(2, ',', ' ') }} MAD</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -42,6 +131,7 @@
                     <th>Montant</th>
                     <th>Statut</th>
                     <th>Date</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -63,9 +153,12 @@
                             </span>
                         </td>
                         <td class="small text-muted">{{ cmd.createdAt|date('d/m/Y H:i') }}</td>
+                        <td class="text-end">
+                            <a href="{{ path('app_commande_detail', {reference: cmd.reference}) }}" class="btn btn-sm btn-outline-secondary">Détail</a>
+                        </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="7" class="text-center text-muted py-4">Aucune commande enregistrée.</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted py-4">Aucune commande enregistrée.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

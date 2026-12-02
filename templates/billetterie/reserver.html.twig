@@ -1,0 +1,223 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ modeGuichet ? 'Vente Guichet' : 'Réserver' }} — {{ representation.evenement.titre }}{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <span class="badge bg-{{ modeGuichet ? 'info text-dark' : 'primary' }} mb-1">
+            {{ modeGuichet ? 'Mode Guichetier' : 'Achat en ligne' }}
+        </span>
+        <h1 class="h3 mb-0">{{ representation.evenement.titre }}</h1>
+        <p class="text-muted small mb-0">
+            {{ representation.dateHeure|date('d/m/Y à H:i') }} &middot; {{ representation.configurationSalle.nom }}
+        </p>
+    </div>
+    <a href="{{ path(modeGuichet ? 'app_guichet_index' : 'app_home') }}" class="btn btn-sm btn-outline-secondary">Retour</a>
+</div>
+
+<form method="post" id="booking-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('reserver_rep_' ~ representation.id) }}">
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <div class="text-center bg-dark text-white rounded py-2 mb-4 small fw-semibold tracking-wide">
+                    SCÈNE
+                </div>
+
+                <div class="d-flex gap-3 mb-3 small flex-wrap">
+                    <span><span class="badge bg-light text-dark border">A01</span> Libre</span>
+                    <span><span class="badge bg-dark">A01</span> Sélectionnée</span>
+                    <span><span class="badge bg-warning text-dark">A01</span> Réservée (15 min)</span>
+                    <span><span class="badge bg-secondary">A01</span> Vendue</span>
+                </div>
+
+                {% for zone in representation.configurationSalle.zones %}
+                    {% set zStat = statsZones[zone.id] ?? {capacite: zone.capacite, occupes: 0} %}
+                    {% set libres = zStat.capacite - zStat.occupes %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <span class="d-inline-block rounded-circle me-2" style="width:12px;height:12px;background:{{ zone.couleurPlan }}"></span>
+                                <strong>{{ zone.nom }}</strong>
+                                <span class="text-muted small">({{ zone.estNumerotee ? 'Places numérotées' : 'Placement libre debout' }})</span>
+                            </div>
+                            <span class="badge bg-secondary-subtle text-dark">{{ libres }} / {{ zStat.capacite }} libre(s)</span>
+                        </div>
+
+                        {% if zone.estNumerotee %}
+                            {% set currentRow = null %}
+                            <div class="d-flex flex-column gap-1">
+                                {% for place in zone.places %}
+                                    {% if currentRow != place.rangee %}
+                                        {% if currentRow is not null %}</div></div>{% endif %}
+                                        {% set currentRow = place.rangee %}
+                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                            <span class="text-muted small fw-semibold me-2" style="width: 22px;">{{ currentRow }}</span>
+                                            <div class="d-flex gap-1 flex-wrap">
+                                    {% endif %}
+
+                                    {% set statut = statutsPlaces[place.id] ?? null %}
+                                    {% if statut is null %}
+                                        <button type="button"
+                                                class="btn btn-outline-secondary seat-btn seat-free"
+                                                data-place-id="{{ place.id }}"
+                                                data-zone-id="{{ zone.id }}"
+                                                data-place-code="{{ place.code }}"
+                                                style="border-color: {{ zone.couleurPlan }};"
+                                                title="{{ place.code }}">
+                                            {{ place.numero }}
+                                        </button>
+                                    {% elseif statut.value == 'RESERVE' %}
+                                        <span class="btn seat-btn seat-reserved" title="{{ place.code }} — Réservée temporairement">{{ place.numero }}</span>
+                                    {% else %}
+                                        <span class="btn seat-btn seat-occupied" title="{{ place.code }} — Vendue">{{ place.numero }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if currentRow is not null %}</div></div>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="row align-items-center mt-2">
+                                <div class="col-sm-6 small text-muted">
+                                    Indiquez le nombre de places souhaitées en {{ zone.nom }} :
+                                </div>
+                                <div class="col-sm-6">
+                                    <input type="number"
+                                           min="0"
+                                           max="{{ libres }}"
+                                           value="0"
+                                           name="fosse[{{ zone.id }}]"
+                                           class="form-control fosse-qty"
+                                           data-zone-id="{{ zone.id }}"
+                                           data-zone-nom="{{ zone.nom }}">
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 1rem;">
+                <div class="card-header bg-white fw-semibold">Votre sélection</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="tarif_id" class="form-label fw-semibold">Tarif appliqué</label>
+                        <select name="tarif_id" id="tarif_id" class="form-select" required>
+                            {% for tarif in tarifs %}
+                                <option value="{{ tarif.id }}" data-min="{{ tarif.quantiteMin }}">
+                                    {{ tarif.libelle }} {% if tarif.quantiteMin > 1 %}(min. {{ tarif.quantiteMin }}){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Les tarifs affichés dépendent de votre rôle ({{ modeGuichet ? 'Guichetier' : 'Client' }}).</div>
+                    </div>
+
+                    {% if modeGuichet %}
+                        <div class="mb-3">
+                            <label for="client_email" class="form-label">Email client (optionnel)</label>
+                            <input type="email" name="client_email" id="client_email" class="form-control" placeholder="client@billetterie.local">
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <div class="small text-muted mb-1">Places sélectionnées (<span id="selected-count">0</span>) :</div>
+                        <div id="selected-list" class="small text-muted">Aucune place sélectionnée.</div>
+                    </div>
+
+                    <div id="hidden-seats"></div>
+
+                    <div class="border-top pt-3 mb-3 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Total estimé</span>
+                        <span class="h5 mb-0 text-primary" id="total-display">0,00 MAD</span>
+                    </div>
+
+                    {% if app.user %}
+                        <button type="submit" class="btn btn-primary w-100" id="submit-btn" disabled>
+                            Bloquer les places (15 min) &amp; Payer
+                        </button>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" class="btn btn-warning text-dark fw-semibold w-100">
+                            Connectez-vous pour réserver
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+const grillePrix = {{ grillePrix|json_encode|raw }};
+const selectedSeats = new Map();
+
+function updateSummary() {
+    const tarifSelect = document.getElementById('tarif_id');
+    const tarifId = tarifSelect ? tarifSelect.value : null;
+    const minQty = tarifSelect ? parseInt(tarifSelect.selectedOptions[0]?.dataset.min || '1', 10) : 1;
+
+    let totalCentimes = 0;
+    let totalCount = 0;
+    const labels = [];
+
+    const hiddenContainer = document.getElementById('hidden-seats');
+    hiddenContainer.innerHTML = '';
+
+    selectedSeats.forEach((info, placeId) => {
+        totalCount++;
+        const prix = (grillePrix[info.zoneId] && grillePrix[info.zoneId][tarifId]) ? grillePrix[info.zoneId][tarifId] : 0;
+        totalCentimes += prix;
+        labels.push(`<span class="badge bg-dark me-1 mb-1">${info.code}</span>`);
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'places[]';
+        input.value = placeId;
+        hiddenContainer.appendChild(input);
+    });
+
+    document.querySelectorAll('.fosse-qty').forEach(input => {
+        const qty = parseInt(input.value || '0', 10);
+        if (qty > 0) {
+            totalCount += qty;
+            const zoneId = input.dataset.zoneId;
+            const prix = (grillePrix[zoneId] && grillePrix[zoneId][tarifId]) ? grillePrix[zoneId][tarifId] : 0;
+            totalCentimes += qty * prix;
+            labels.push(`<span class="badge bg-danger me-1 mb-1">${qty}x ${input.dataset.zoneNom}</span>`);
+        }
+    });
+
+    document.getElementById('selected-count').textContent = totalCount;
+    document.getElementById('selected-list').innerHTML = labels.length ? labels.join('') : 'Aucune place sélectionnée.';
+    document.getElementById('total-display').textContent = (totalCentimes / 100).toFixed(2).replace('.', ',') + ' MAD';
+
+    const btn = document.getElementById('submit-btn');
+    if (btn) {
+        btn.disabled = totalCount === 0 || totalCount < minQty;
+        btn.textContent = totalCount > 0 && totalCount < minQty
+            ? `Minimum ${minQty} billet(s) requis pour ce tarif`
+            : 'Bloquer les places (15 min) & Payer';
+    }
+}
+
+document.querySelectorAll('.seat-free').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const id = btn.dataset.placeId;
+        if (selectedSeats.has(id)) {
+            selectedSeats.delete(id);
+            btn.classList.remove('seat-selected');
+        } else {
+            selectedSeats.set(id, { zoneId: btn.dataset.zoneId, code: btn.dataset.placeCode });
+            btn.classList.add('seat-selected');
+        }
+        updateSummary();
+    });
+});
+
+document.querySelectorAll('.fosse-qty').forEach(inp => inp.addEventListener('input', updateSummary));
+document.getElementById('tarif_id')?.addEventListener('change', updateSummary);
+</script>
+{% endblock %}

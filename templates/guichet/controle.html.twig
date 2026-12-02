@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrôle d'accès QR Code — Guichet{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Contrôle des billets à l'entrée</div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="code_qr" class="form-label">Code QR du billet (UUID)</label>
+                        <input type="text" name="code_qr" id="code_qr" value="{{ codeQr }}" class="form-control" placeholder="Ex: 550e8400-e29b-41d4-a716-446655440000" required>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Vérifier le billet</button>
+                        {% if billet and billet.statut.value == 'VALIDE' %}
+                            <button type="submit" name="valider" value="1" class="btn btn-success">Valider l'entrée</button>
+                        {% endif %}
+                    </div>
+                </form>
+
+                {% if resultat %}
+                    <div class="alert alert-{{ resultat.type }} mt-3 mb-0">
+                        {{ resultat.message }}
+                    </div>
+                {% endif %}
+
+                {% if billet %}
+                    <div class="border rounded p-3 mt-3 small">
+                        <div><strong>Événement :</strong> {{ billet.representation.evenement.titre }}</div>
+                        <div><strong>Place :</strong> {{ billet.place.zone.nom }} — {{ billet.place.code }}</div>
+                        <div><strong>Tarif :</strong> {{ billet.tarif.libelle }} ({{ billet.prixFormatte }})</div>
+                        <div><strong>Statut actuel :</strong> {{ billet.statut.label }}</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

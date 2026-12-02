@@ -10,15 +10,16 @@
         body { background-color: #f8fafc; color: #0f172a; }
         .navbar-brand { font-weight: 700; letter-spacing: -0.02em; }
         .card { border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
-        .seat-btn { width: 34px; height: 34px; font-size: 11px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-weight: 600; }
+        .seat-btn { width: 34px; height: 34px; font-size: 11px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-weight: 600; transition: all .12s; }
         .seat-btn.seat-occupied { background-color: #cbd5e1; color: #64748b; border-color: #cbd5e1; cursor: not-allowed; }
         .seat-btn.seat-reserved { background-color: #fef3c7; color: #92400e; border-color: #fcd34d; cursor: not-allowed; }
-        .seat-btn.seat-selected { background-color: #0f172a !important; color: #fff !important; border-color: #0f172a !important; }
+        .seat-btn.seat-selected { background-color: #0f172a !important; color: #fff !important; border-color: #0f172a !important; transform: scale(1.06); }
+        @media print { .no-print { display: none !important; } }
     </style>
     {% block stylesheets %}{% endblock %}
 </head>
 <body class="d-flex flex-column min-vh-100">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary-subtle">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary-subtle no-print">
     <div class="container">
         <a class="navbar-brand" href="{{ path('app_home') }}">
             <i class="bi bi-ticket-perforated-fill text-warning me-2"></i>Salle EMC
@@ -31,14 +32,28 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{{ path('app_home') }}">Programmation</a>
                 </li>
-                {% if is_granted('ROLE_GUICHETIER') or is_granted('ROLE_ADMIN') %}
+                {% if app.user %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ path('app_home') }}#representations">Guichet</a>
+                        <a class="nav-link" href="{{ path('app_mes_commandes') }}">Mes billets</a>
                     </li>
                 {% endif %}
-                {% if is_granted('ROLE_ADMIN') or not app.user %}
+                {% if is_granted('ROLE_GUICHETIER') %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ path('app_admin_index') }}">Back-office</a>
+                        <a class="nav-link text-info" href="{{ path('app_guichet_index') }}">
+                            <i class="bi bi-shop me-1"></i>Guichet
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-info" href="{{ path('app_guichet_controle') }}">
+                            <i class="bi bi-qr-code-scan me-1"></i>Contrôle QR
+                        </a>
+                    </li>
+                {% endif %}
+                {% if is_granted('ROLE_ADMIN') %}
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="{{ path('app_admin_index') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Tableau de bord &amp; Admin
+                        </a>
                     </li>
                 {% endif %}
             </ul>
@@ -47,7 +62,22 @@
                     <li class="nav-item">
                         <span class="nav-link text-light opacity-75">
                             <i class="bi bi-person-circle me-1"></i>{{ app.user.nomComplet }}
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <span class="badge bg-warning text-dark ms-1">Admin</span>
+                            {% elseif is_granted('ROLE_GUICHETIER') %}
+                                <span class="badge bg-info text-dark ms-1">Guichet</span>
+                            {% endif %}
                         </span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="{{ path('app_logout') }}">Déconnexion</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ path('app_login') }}">Connexion</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-sm btn-warning text-dark fw-semibold ms-lg-2 mt-1 mt-lg-0" href="{{ path('app_register') }}">Inscription</a>
                     </li>
                 {% endif %}
             </ul>
@@ -58,7 +88,7 @@
 <main class="container py-4 flex-grow-1">
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show" role="alert">
+            <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show no-print" role="alert">
                 {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
@@ -68,7 +98,7 @@
     {% block body %}{% endblock %}
 </main>
 
-<footer class="bg-white border-top py-3 mt-auto">
+<footer class="bg-white border-top py-3 mt-auto no-print">
     <div class="container d-flex justify-content-between text-muted small">
         <span>Salle EMC Souss Massa — 400 places</span>
         <span>PFE Challenge EMC &middot; Sujet 1 : Billetterie</span>

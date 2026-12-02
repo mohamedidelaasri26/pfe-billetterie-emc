@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion — Billetterie{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Connexion à votre compte</div>
+            <div class="card-body">
+                {% if error %}
+                    <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ path('app_login') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Email</label>
+                        <input type="email" id="username" name="_username" value="{{ last_username }}" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" id="password" name="_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+                </form>
+
+                <hr>
+                <div class="small text-muted mb-2">Comptes de démonstration (fixtures) :</div>
+                <div class="d-grid gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" onclick="fillLogin('client@billetterie.local', 'Client123!')">
+                        Client : <code>client@billetterie.local</code> / <code>Client123!</code>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info text-start" onclick="fillLogin('guichet@billetterie.local', 'Guichet123!')">
+                        Guichetier : <code>guichet@billetterie.local</code> / <code>Guichet123!</code>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-dark text-start" onclick="fillLogin('admin@billetterie.local', 'Admin123!')">
+                        Admin : <code>admin@billetterie.local</code> / <code>Admin123!</code>
+                    </button>
+                </div>
+                <div class="text-center mt-3 small">
+                    Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte client</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+function fillLogin(email, pwd) {
+    document.getElementById('username').value = email;
+    document.getElementById('password').value = pwd;
+}
+</script>
+{% endblock %}

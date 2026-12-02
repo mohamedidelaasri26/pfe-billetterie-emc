@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes &amp; billets{% endblock %}
+
+{% block body %}
+<h1 class="h3 mb-3">Mes commandes et billets</h1>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Référence</th>
+                    <th>Date</th>
+                    <th>Billets</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cmd in commandes %}
+                    <tr>
+                        <td class="fw-semibold">{{ cmd.reference }}</td>
+                        <td>{{ cmd.createdAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ cmd.billets|length }}</td>
+                        <td>{{ cmd.montantFormatte }}</td>
+                        <td>
+                            <span class="badge bg-{{ cmd.statut.value == 'PAYEE' ? 'success' : (cmd.statut.value == 'EN_ATTENTE' ? 'warning text-dark' : 'secondary') }}">
+                                {{ cmd.statut.label }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('app_commande_detail', {reference: cmd.reference}) }}" class="btn btn-sm btn-outline-primary">Voir billets</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Vous n'avez encore passé aucune commande.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
