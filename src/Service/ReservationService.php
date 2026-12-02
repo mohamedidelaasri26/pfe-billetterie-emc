@@ -36,6 +36,7 @@ class ReservationService
         private readonly CommandeRepository $commandeRepository,
         private readonly TarifRepresentationRepository $tarifRepresentationRepository,
         private readonly LoggerInterface $logger,
+        private readonly ?GoogleSheetsSyncService $googleSheetsSync = null,
         #[Autowire('%env(int:RESERVATION_TTL_MINUTES)%')]
         private readonly int $reservationTtlMinutes = 15,
     ) {
@@ -271,6 +272,8 @@ class ReservationService
                 $this->mettreAJourCompletudeRepresentation($representation);
             }
 
+            $this->googleSheetsSync?->synchroniserCommande($commande);
+
             return $commande;
         } catch (\Throwable $e) {
             if ($conn->isTransactionActive()) {
@@ -329,6 +332,10 @@ class ReservationService
             $this->em->flush();
             $conn->commit();
 
+            if ($etaitPayee) {
+                $this->googleSheetsSync?->synchroniserCommande($commande);
+            }
+
             return $commande;
         } catch (\Throwable $e) {
             if ($conn->isTransactionActive()) {
@@ -381,6 +388,12 @@ class ReservationService
 
             $this->em->flush();
             $conn->commit();
+
+            foreach ($commandesActives as $commande) {
+                if ($commande->getStatut() === StatutCommande::REMBOURSEE) {
+                    $this->googleSheetsSync?->synchroniserCommande($commande);
+                }
+            }
 
             return count($commandesActives);
         } catch (\Throwable $e) {

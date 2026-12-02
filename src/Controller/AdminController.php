@@ -16,6 +16,7 @@ use App\Repository\RepresentationRepository;
 use App\Repository\SalleRepository;
 use App\Repository\TarifRepresentationRepository;
 use App\Repository\TarifRepository;
+use App\Service\GoogleSheetsSyncService;
 use App\Service\ReservationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,6 +36,7 @@ class AdminController extends AbstractController
         CommandeRepository $commandeRepo,
         SalleRepository $salleRepo,
         BilletRepository $billetRepo,
+        GoogleSheetsSyncService $googleSheetsSync,
     ): Response {
         $representations = $representationRepo->findProchaines();
         $statsRepresentations = [];
@@ -66,7 +68,38 @@ class AdminController extends AbstractController
             'recettesParTarif' => $recettesParTarif,
             'totalRecettesCentimes' => $totalRecettesCentimes,
             'totalBilletsVendus' => $totalBilletsVendus,
+            'googleSheetsConfigured' => $googleSheetsSync->isConfigured(),
         ]);
+    }
+
+    #[Route('/sync-sheets', name: 'sync_sheets', methods: ['POST'])]
+    public function syncSheets(
+        Request $request,
+        CommandeRepository $commandeRepo,
+        GoogleSheetsSyncService $googleSheetsSync,
+    ): Response {
+        if (!$this->isCsrfTokenValid('sync_sheets', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $commandes = $commandeRepo->findBy([], ['createdAt' => 'ASC']);
+        $synced = 0;
+        foreach ($commandes as $commande) {
+            if ($googleSheetsSync->synchroniserCommande($commande)) {
+                ++$synced;
+            }
+        }
+
+        if ($googleSheetsSync->isConfigured()) {
+            $this->addFlash('success', sprintf('%d commande(s) synchronisée(s) vers Google Sheets.', $synced));
+        } else {
+            $this->addFlash('info', sprintf(
+                'Google Sheets non configuré (mode fallback local) : %d commande(s) journalisée(s) dans var/log.',
+                count($commandes)
+            ));
+        }
+
+        return $this->redirectToRoute('app_admin_index');
     }
 
     #[Route('/salle', name: 'salle', methods: ['GET'])]

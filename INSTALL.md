@@ -76,6 +76,17 @@ docker compose exec php php bin/console app:reservations:expirer
 docker compose logs -f php nginx
 ```
 
+### Activer la synchronisation Google Sheets (optionnel — Niveau 4)
+1. Créez un compte de service Google Cloud avec l'API **Google Sheets** activée et partagez votre feuille de calcul (avec écriture) à l'adresse email du compte de service.
+2. Placez le fichier JSON téléchargé dans `config/secrets/google-service-account.json` (ignoré par Git).
+3. Dans `.env.local`, activez :
+   ```dotenv
+   GOOGLE_SHEETS_ENABLED=true
+   GOOGLE_SHEETS_SPREADSHEET_ID=votre_spreadsheet_id
+   GOOGLE_SHEETS_RANGE=Ventes!A:I
+   ```
+   En l'absence de clé JSON, l'application bascule proprement en mode fallback/journalisation sans bloquer les ventes.
+
 ---
 
 ## 5. Dépannage courant

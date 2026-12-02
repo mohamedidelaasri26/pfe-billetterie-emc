@@ -118,6 +118,26 @@
     </div>
 </div>
 
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Synchronisation Google Sheets (Niveau 4)</strong>
+            <span class="badge ms-2 bg-{{ googleSheetsConfigured ? 'success' : 'secondary' }}">
+                {{ googleSheetsConfigured ? 'API Active' : 'Mode fallback local' }}
+            </span>
+            <div class="small text-muted">
+                Chaque paiement ou remboursement déclenche automatiquement l'export vers la feuille de direction (ou le journal applicatif si la clé JSON n'est pas fournie).
+            </div>
+        </div>
+        <form method="post" action="{{ path('app_admin_sync_sheets') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('sync_sheets') }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Synchroniser maintenant
+            </button>
+        </form>
+    </div>
+</div>
+
 <div class="card">
     <div class="card-header bg-white fw-semibold">Dernières commandes</div>
     <div class="table-responsive">
