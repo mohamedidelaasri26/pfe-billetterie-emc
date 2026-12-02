@@ -8,3 +8,13 @@
 /var/
 /vendor/
 ###< symfony/framework-bundle ###
+
+# Secrets locaux Google Sheets et livrables hors repo
+/config/secrets/google-service-account.json
+/livrables-email/
+.phpunit.result.cache
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
