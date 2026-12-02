@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Salle &amp; Configurations — Back-office{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+{% for salle in salles %}
+    <div class="card mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h5 mb-0">{{ salle.nom }}</h2>
+                <span class="small text-muted">{{ salle.adresse }}</span>
+            </div>
+            <span class="badge bg-dark">Capacité max : {{ salle.capaciteMax }} places</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for config in salle.configurations %}
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h3 class="h6 mb-0">{{ config.nom }}</h3>
+                                {% if config.estDefaut %}
+                                    <span class="badge bg-primary">Par défaut</span>
+                                {% endif %}
+                            </div>
+                            <p class="small text-muted mb-2">Total : {{ config.capaciteTotale }} places</p>
+                            <ul class="list-group list-group-flush small">
+                                {% for zone in config.zones %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <span>
+                                            <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:{{ zone.couleurPlan }}"></span>
+                                            <strong>{{ zone.nom }}</strong> ({{ zone.code }})
+                                            <span class="text-muted">— {{ zone.estNumerotee ? 'Assis numéroté' : 'Fosse debout' }}</span>
+                                        </span>
+                                        <span class="badge bg-secondary-subtle text-dark">{{ zone.capacite }} places</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}

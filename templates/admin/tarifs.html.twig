@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tarifs — Back-office{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Catalogue des tarifs</h2>
+    <a href="{{ path('app_admin_tarif_new') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Nouveau tarif
+    </a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Libellé</th>
+                    <th>Qté min.</th>
+                    <th>Rôles autorisés</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tarif in tarifs %}
+                    <tr>
+                        <td class="fw-semibold">{{ tarif.code }}</td>
+                        <td>
+                            {{ tarif.libelle }}
+                            {% if tarif.description %}
+                                <div class="small text-muted">{{ tarif.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ tarif.quantiteMin }}</td>
+                        <td>
+                            {% for role in tarif.rolesAutorises %}
+                                <span class="badge bg-light text-dark border">{{ role }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ tarif.actif ? 'success' : 'secondary' }}">{{ tarif.actif ? 'Actif' : 'Inactif' }}</span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('app_admin_tarif_edit', {id: tarif.id}) }}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

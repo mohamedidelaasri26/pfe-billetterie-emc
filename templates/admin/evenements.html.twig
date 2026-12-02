@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Événements — Back-office{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Liste des événements</h2>
+    <a href="{{ path('app_admin_evenement_new') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Nouvel événement
+    </a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Titre</th>
+                    <th>Catégorie</th>
+                    <th>Durée</th>
+                    <th>Représentations</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for evt in evenements %}
+                    <tr>
+                        <td class="fw-semibold">{{ evt.titre }}</td>
+                        <td>{{ evt.categorie.label }}</td>
+                        <td>{{ evt.dureeMinutes }} min</td>
+                        <td>{{ evt.representations|length }}</td>
+                        <td>
+                            <span class="badge bg-{{ evt.actif ? 'success' : 'secondary' }}">{{ evt.actif ? 'Actif' : 'Inactif' }}</span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('app_admin_evenement_edit', {id: evt.id}) }}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Grille tarifaire — {{ representation.evenement.titre }}{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h5 mb-0">Grille tarifaire : {{ representation.evenement.titre }}</h2>
+            <span class="small text-muted">{{ representation.dateHeure|date('d/m/Y H:i') }} &middot; {{ representation.configurationSalle.nom }}</span>
+        </div>
+        <a href="{{ path('app_admin_representations') }}" class="btn btn-sm btn-outline-secondary">Retour</a>
+    </div>
+    <form method="post" class="card-body">
+        <input type="hidden" name="_token" value="{{ csrf_token('tarifs_rep_' ~ representation.id) }}">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Zone</th>
+                        {% for tarif in tarifs %}
+                            <th>
+                                {{ tarif.libelle }}
+                                <div class="small text-muted fw-normal">{{ tarif.code }}</div>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for zone in zones %}
+                        <tr>
+                            <td>
+                                <strong>{{ zone.nom }}</strong>
+                                <div class="small text-muted">{{ zone.capacite }} places</div>
+                            </td>
+                            {% for tarif in tarifs %}
+                                {% set val = grille[zone.id][tarif.id] ?? 0 %}
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" min="0"
+                                               class="form-control"
+                                               name="prix[{{ zone.id }}][{{ tarif.id }}]"
+                                               value="{{ (val / 100)|number_format(2, '.', '') }}">
+                                        <span class="input-group-text">MAD</span>
+                                    </div>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <button type="submit" class="btn btn-primary">Enregistrer la grille tarifaire</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Back-office — Billetterie{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">Salle configurée</div>
+            <div class="h4 mb-0">{{ salles|length > 0 ? salles[0].nom : 'Aucune' }}</div>
+            <div class="small text-muted">{{ salles|length > 0 ? salles[0].capaciteMax ~ ' places' : '' }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">Événements</div>
+            <div class="h4 mb-0">{{ nbEvenements }}</div>
+            <a href="{{ path('app_admin_evenements') }}" class="small">Gérer les événements</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">Représentations</div>
+            <div class="h4 mb-0">{{ nbRepresentations }}</div>
+            <a href="{{ path('app_admin_representations') }}" class="small">Gérer les représentations</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-semibold">Dernières commandes</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Référence</th>
+                    <th>Canal</th>
+                    <th>Client / Vendeur</th>
+                    <th>Billets</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cmd in commandes %}
+                    <tr>
+                        <td class="fw-semibold">{{ cmd.reference }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ cmd.canal.label }}</span></td>
+                        <td class="small">
+                            {{ cmd.client ? cmd.client.nomComplet : 'Anonyme guichet' }}
+                            {% if cmd.vendeur %}
+                                <span class="text-muted">(par {{ cmd.vendeur.prenom }})</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ cmd.billets|length }}</td>
+                        <td>{{ cmd.montantFormatte }}</td>
+                        <td>
+                            <span class="badge bg-{{ cmd.statut.value == 'PAYEE' ? 'success' : (cmd.statut.value == 'EN_ATTENTE' ? 'warning text-dark' : 'secondary') }}">
+                                {{ cmd.statut.label }}
+                            </span>
+                        </td>
+                        <td class="small text-muted">{{ cmd.createdAt|date('d/m/Y H:i') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">Aucune commande enregistrée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

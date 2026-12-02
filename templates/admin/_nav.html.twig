@@ -1,0 +1,13 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Back-office — Gestion de la salle</h1>
+        <p class="text-muted small mb-0">Salle, événements, représentations, tarifs et suivi des commandes.</p>
+    </div>
+    <div class="btn-group" role="group">
+        <a href="{{ path('app_admin_index') }}" class="btn btn-sm btn-outline-dark {{ app.request.attributes.get('_route') == 'app_admin_index' ? 'active' }}">Vue d'ensemble</a>
+        <a href="{{ path('app_admin_salle') }}" class="btn btn-sm btn-outline-dark {{ app.request.attributes.get('_route') == 'app_admin_salle' ? 'active' }}">Salle &amp; Zones</a>
+        <a href="{{ path('app_admin_evenements') }}" class="btn btn-sm btn-outline-dark {{ 'evenement' in app.request.attributes.get('_route') ? 'active' }}">Événements</a>
+        <a href="{{ path('app_admin_representations') }}" class="btn btn-sm btn-outline-dark {{ 'representation' in app.request.attributes.get('_route') ? 'active' }}">Représentations</a>
+        <a href="{{ path('app_admin_tarifs') }}" class="btn btn-sm btn-outline-dark {{ 'tarif' in app.request.attributes.get('_route') and 'representation' not in app.request.attributes.get('_route') ? 'active' }}">Tarifs</a>
+    </div>
+</div>

@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ isNew ? 'Nouvel événement' : 'Modifier l\'événement' }} — Back-office{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="card" style="max-width: 720px;">
+    <div class="card-header bg-white fw-semibold">{{ isNew ? 'Créer un événement' : 'Modifier : ' ~ evenement.titre }}</div>
+    <div class="card-body">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{{ path('app_admin_evenements') }}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

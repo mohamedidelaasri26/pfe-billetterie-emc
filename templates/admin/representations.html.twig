@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Représentations — Back-office{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Représentations programmées</h2>
+    <a href="{{ path('app_admin_representation_new') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Nouvelle représentation
+    </a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Événement</th>
+                    <th>Date &amp; heure</th>
+                    <th>Configuration</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rep in representations %}
+                    <tr>
+                        <td class="fw-semibold">{{ rep.evenement.titre }}</td>
+                        <td>{{ rep.dateHeure|date('d/m/Y H:i') }}</td>
+                        <td class="small">{{ rep.configurationSalle.nom }}</td>
+                        <td>
+                            <span class="badge bg-{{ rep.statut.value == 'OUVERTE' ? 'success' : (rep.statut.value == 'ANNULEE' ? 'danger' : 'secondary') }}">
+                                {{ rep.statut.label }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ path('app_admin_representation_tarifs', {id: rep.id}) }}" class="btn btn-sm btn-outline-secondary">Grille tarifaire</a>
+                            <a href="{{ path('app_admin_representation_edit', {id: rep.id}) }}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
