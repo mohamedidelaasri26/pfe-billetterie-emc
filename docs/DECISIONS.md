@@ -44,3 +44,7 @@ Ce document consigne les arbitrages fonctionnels et techniques pris tout au long
 - **Pragmatisme architectural** : Architecture classique Symfony (Contrôleurs légers -> Services métier transactionnels -> Repositories Doctrine). Pas de CQRS/DDD lourd afin de rester lisible, maintenable et focalisé sur les règles métier critiques.
 - **Devise d'affichage** : Dirham marocain (`MAD`) pour coller au contexte local du challenge, avec stockage en centimes (`int`) pour la précision arithmétique.
 - **Environnement de développement** : Conteneurisation Docker dès le départ (`php:8.3-fpm-alpine` + `mysql:8.0`) afin de garantir la parité dev / livraison (Niveau 5).
+
+### 2026-12-02 — Gestion transactionnelle dans `ReservationService` (Niveau 2)
+- **Décision** : Utiliser les transactions DBAL explicites (`beginTransaction()` / `commit()` / `rollBack()`) couplées à `LockMode::PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) plutôt que `EntityManager::wrapInTransaction()`.
+- **Justification** : `EntityManager::wrapInTransaction()` ferme définitivement l'`EntityManager` dès qu'une exception métier (`BilletterieException`) est levée et annule les écritures d'audit (ex. enregistrement d'un paiement échoué avant libération des places). Les transactions explicites permettent de valider les transitions d'échec/expiration tout en conservant l'`EntityManager` sain.

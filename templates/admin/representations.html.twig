@@ -38,6 +38,12 @@
                         <td class="text-end">
                             <a href="{{ path('app_admin_representation_tarifs', {id: rep.id}) }}" class="btn btn-sm btn-outline-secondary">Grille tarifaire</a>
                             <a href="{{ path('app_admin_representation_edit', {id: rep.id}) }}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                            {% if rep.statut.value != 'ANNULEE' %}
+                                <form method="post" action="{{ path('app_admin_representation_cancel', {id: rep.id}) }}" class="d-inline" onsubmit="return confirm('Annuler cette représentation et rembourser toutes les commandes payées ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel_rep_' ~ rep.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}

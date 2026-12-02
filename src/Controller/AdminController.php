@@ -15,6 +15,7 @@ use App\Repository\RepresentationRepository;
 use App\Repository\SalleRepository;
 use App\Repository\TarifRepresentationRepository;
 use App\Repository\TarifRepository;
+use App\Service\ReservationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -89,6 +90,25 @@ class AdminController extends AbstractController
         return $this->render('admin/representations.html.twig', [
             'representations' => $representationRepo->findBy([], ['dateHeure' => 'ASC']),
         ]);
+    }
+
+    #[Route('/representations/{id}/annuler', name: 'representation_cancel', methods: ['POST'])]
+    public function representationCancel(
+        Representation $representation,
+        Request $request,
+        ReservationService $reservationService,
+    ): Response {
+        if (!$this->isCsrfTokenValid('cancel_rep_' . $representation->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $impactees = $reservationService->annulerRepresentation($representation);
+        $this->addFlash('warning', sprintf(
+            'Représentation annulée : %d commande(s) traitée(s) (remboursements et libérations effectués).',
+            $impactees
+        ));
+
+        return $this->redirectToRoute('app_admin_representations');
     }
 
     #[Route('/representations/nouvelle', name: 'representation_new', methods: ['GET', 'POST'])]
